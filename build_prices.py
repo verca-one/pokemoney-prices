@@ -8,6 +8,7 @@
 #       <폴더>/pokemon/<ja|en>/index.json     ({"updated": ..., "sets": [세트ID, ...]})
 #       <폴더>/pokemon/history.json           ({"days": [{"d": 날짜, "ja": 원, "en": 원, "onepiece": 원, "digimon": 원, "riftbound": 원}, ...]}
 #                                             비싼 카드 100장 평균. 포켓몬 밖의 게임은 TCGPlayer(tcgcsv) 시장가)
+#       <폴더>/pokemon/vending.json           ([{"name", "addr", "kind", "lat", "lng", ...}] 포켓몬 카드 자판기 위치)
 #       <폴더>/pokemon/en/images.json         ({"updated": ..., "cards": {카드ID: TCGPlayer 이미지}})
 # 시세 고르는 규칙은 앱 lib/tcgdex.dart bestPrice 와 같아야 한다.
 import datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
@@ -91,6 +92,7 @@ def main():
         except Exception as e:  # 한 게임이 실패해도 나머지 기록은 남긴다
             print("실패", game, e)
     history(out, priced)
+    vending(out)
 
 
 def history(out, priced):
@@ -117,6 +119,28 @@ def history(out, priced):
     days = sorted(days, key=lambda x: x["d"])[-1100:]  # 3년 치
     json.dump({"days": days}, open(os.path.join(out, "pokemon", "history.json"), "w"), separators=(",", ":"))
     print("시세 추이", row)
+
+
+# 공식 자판기 페이지(pokemonkorea.co.kr/card_vending_machine)가 지도에 불러오는 목록
+VENDING = "https://calendar-1ut.pages.dev/scripts/venderlist.json"
+
+
+def vending(out):
+    """자판기 위치를 매일 받아 둔다. 실패하면 어제 올린 것을 그대로 다시 올린다 (Pages 는 매번 통째로 바뀐다)."""
+    url = os.environ.get("PAGES_URL", "").rstrip("/")
+    for src in (VENDING, url and url + "/pokemon/vending.json"):
+        if not src:
+            continue
+        try:
+            d = json.loads(urllib.request.urlopen(urllib.request.Request(src, headers=H), timeout=60).read())
+            d = [x for x in d if x.get("name") and x.get("addr")]
+            if d:
+                json.dump(d, open(os.path.join(out, "pokemon", "vending.json"), "w", encoding="utf-8"),
+                          ensure_ascii=False, separators=(",", ":"))
+                print("자판기", len(d), src)
+                return
+        except Exception as e:
+            print("자판기 실패", src, e)
 
 
 TCG = "https://tcgcsv.com/tcgplayer/3"
