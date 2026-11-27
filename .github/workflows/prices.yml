@@ -1,0 +1,35 @@
+# 매일 포켓몬 최신 팩 시세를 모아 GitHub Pages 로 올린다 (저장소에 커밋하지 않아 용량이 쌓이지 않는다).
+name: prices
+
+on:
+  schedule:
+    - cron: "0 21 * * *" # 매일 한국 시간 오전 6시
+  workflow_dispatch: # Actions 탭에서 바로 돌릴 수도 있다
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python build_prices.py site 40
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
