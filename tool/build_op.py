@@ -205,11 +205,15 @@ def main():
                 sets.setdefault(code, {})[lang + "_pack"] = f
         print(lang, "팩 이미지", len(done))
 
+    path = os.path.join(ROOT, "assets", "op.json")
     try:
         out["pids"] = tcg_pids()
-    except Exception as e:  # 시세 그래프용 짝짓기가 실패해도 이름·그림 데이터는 만든다
-        print("TCGPlayer 짝짓기 실패", e)
-    path = os.path.join(ROOT, "assets", "op.json")
+    except Exception as e:  # 시세 그래프용 짝짓기가 실패하면 지난번 짝을 그대로 쓴다
+        print("TCGPlayer 짝짓기 실패, 지난번 것을 쓴다", e)
+        # 서버(GitHub)에서는 optcgapi 가 401 로 막는다 → 지난번 것, 없으면 기준 데이터(seed/, 앱에 넣은 것)
+        for old in (path, os.path.join(ROOT, "seed", "op.json")):
+            if not out.get("pids") and os.path.exists(old):
+                out["pids"] = json.load(io.open(old, encoding="utf-8")).get("pids", {})
     json.dump({"sets": sets, **out}, io.open(path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("저장", path, os.path.getsize(path) // 1024, "KB", "팩", len(sets))
     for c in ["OP-15", "OP-01", "EB-04", "ST-01"]:
