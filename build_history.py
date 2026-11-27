@@ -3,8 +3,8 @@
 #   python tool/build_history.py <사이트 폴더=site> <상태 폴더=state>
 #
 # 1) TCGPlayer 시장가: tcgcsv 가 매일 공개하는 전체 시세 보관 파일(2024-02-08~, 하루 약 4MB, 7z)에서
-#    포켓몬 영문(분류 3)·원피스(68)·디지몬(63)·리프트바운드(89) 상품 시세만 뽑는다.
-#    최근 31일은 매일, 그 전 1년은 7일마다 한 점. 뽑은 결과는 <상태>/arch/<날짜>.json.gz 로 남겨 다음 날 다시 받지 않는다.
+#    포켓몬 영문(분류 3)·포켓몬 일본(85)·원피스(68)·디지몬(63)·리프트바운드(89) 상품 시세만 뽑는다.
+#    최근 31일은 매일, 그 전은 보관 시작일까지 7일마다 한 점. 뽑은 결과는 <상태>/arch/<날짜>.json.gz 로 남겨 다음 날 다시 받지 않는다.
 #    출력: <사이트>/hist/tcg/<분류>/<상품번호 % 256>.json  {"d": [날짜...], "p": {상품번호: [센트 또는 null, ...]}}
 # 2) 포켓몬 일본·영문판(TCGdex 시세)과 원피스(optcgapi)는 날짜별 보관이 없어 오늘부터 매일 쌓는다.
 #    <상태>/daily/<이름>.json.gz = {날짜: {카드ID: [값, 통화]}} 최대 400일.
@@ -15,7 +15,7 @@ import datetime, glob, gzip, io, json, os, shutil, sys, tempfile, time, urllib.r
 from collections import defaultdict
 
 H = {"User-Agent": "card-price-scanner-history/1.0"}
-CATS = ("3", "63", "68", "89")
+CATS = ("3", "63", "68", "85", "89")  # 포켓몬 영문·디지몬·원피스·포켓몬 일본·리프트바운드
 FIRST = datetime.date(2024, 2, 8)  # tcgcsv 보관 시작일
 SHARDS = 256
 
@@ -32,10 +32,10 @@ def get(url, tries=4, binary=False):
 
 
 def wanted_dates(today):
-    """최근 31일은 매일, 그 전은 7일마다 1년 전까지 (보관 시작일 이후만)."""
+    """최근 31일은 매일, 그 전은 7일마다 보관 시작일(2024-02-08)까지."""
     last = today - datetime.timedelta(days=1)  # 보관 파일은 지난날 것까지 있다
     out = {last - datetime.timedelta(days=i) for i in range(31)}
-    out |= {last - datetime.timedelta(days=i) for i in range(31, 366, 7)}
+    out |= {last - datetime.timedelta(days=i) for i in range(31, (last - FIRST).days + 1, 7)}
     return sorted(d for d in out if d >= FIRST)
 
 
