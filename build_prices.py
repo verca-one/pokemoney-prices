@@ -6,8 +6,9 @@
 # GitHub Actions(.github/workflows/prices.yml)가 매일 돌려 GitHub Pages 로 올린다.
 # 출력: <폴더>/pokemon/<ja|en>/<세트ID>.json  (앱 PackData 와 같은 형식)
 #       <폴더>/pokemon/<ja|en>/index.json     ({"updated": ..., "sets": [세트ID, ...]})
+#       <폴더>/pokemon/en/images.json         ({"updated": ..., "cards": {카드ID: TCGPlayer 이미지}})
 # 시세 고르는 규칙은 앱 lib/tcgdex.dart bestPrice 와 같아야 한다.
-import datetime, json, os, sys, time, urllib.parse, urllib.request
+import datetime, json, os, re, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = "https://api.tcgdex.net/v2"
@@ -77,6 +78,55 @@ def main():
             done.append(s["id"])
             print(lang, s["id"], len(cards), flush=True)
         json.dump({"updated": now, "sets": done}, open(os.path.join(d, "index.json"), "w"))
+        if lang == "en":
+            json.dump({"updated": now, "cards": en_images(sets)}, open(os.path.join(d, "images.json"), "w"),
+                      separators=(",", ":"))
+
+
+TCG = "https://tcgcsv.com/tcgplayer/3"
+
+
+def tcg(path):
+    r = urllib.request.Request(TCG + path, headers=H)
+    return json.loads(urllib.request.urlopen(r, timeout=60).read())["results"]
+
+
+def num_key(num, total=None):
+    """'001/030' → (1, 30), 'TG01' → 'TG01' (tool/build_en.py 와 같은 규칙)"""
+    m = re.fullmatch(r"0*(\d+)(?:/0*(\d+))?", num.strip())
+    if not m:
+        return num.strip().split("/")[0].upper()
+    return (int(m.group(1)), int(m.group(2)) if m.group(2) else total)
+
+
+def en_images(sets):
+    """영문판 새 팩에서 TCGdex 에 이미지가 없는 카드 → TCGPlayer 이미지 (앱 assets/en.json 을 매일 보충)."""
+    out = {}
+    try:
+        groups = tcg("/groups")
+    except Exception as e:
+        print("tcgcsv 실패", e)
+        return out
+    for s in sets:
+        d = get(f"/en/sets/{urllib.parse.quote(s['id'])}") or {}
+        missing = [c for c in d.get("cards", []) if not c.get("image")]
+        abbr = ((d.get("abbreviation") or {}).get("official") or "").upper()
+        cand = [g for g in groups if abbr and (g.get("abbreviation") or "").upper() == abbr]
+        cand.sort(key=lambda g: not g["name"].lower().endswith(d.get("name", "").lower()))
+        if not missing or not cand:
+            continue
+        total = (d.get("cardCount") or {}).get("official")
+        by_num = {}
+        for g in cand:
+            for p in tcg(f"/{g['groupId']}/products"):
+                n = next((e["value"] for e in p.get("extendedData", []) if e["name"] == "Number"), None)
+                if n and p.get("imageUrl"):
+                    by_num.setdefault(num_key(n, total), p["imageUrl"].replace("_200w.", "_400w."))
+        for c in missing:
+            if u := by_num.get(num_key(c["localId"], total)):
+                out[c["id"]] = u
+    print("영문 이미지 보충", len(out))
+    return out
 
 
 if __name__ == "__main__":
