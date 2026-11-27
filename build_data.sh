@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# 앱 데이터(카드 이름·그림·팩 목록·팩 그림)를 매일 다시 만들어 site/data 로 올린다.
+# 앱은 시작할 때 시세 서버의 data/*.json 을 받고(바뀌었을 때만), 실패하면 앱에 든 것을 쓴다.
+# tool/.cache 와 assets 는 실행 사이에 캐시로 이어 가서, 카드 한 장씩 받는 정보는 새로 생긴 것만 받는다.
+set -u
+mkdir -p assets/packs assets/g_packs assets/op_packs tool/.cache/g tool/.cache/op site/data
+
+# 새 팩·새 카드가 생길 수 있는 목록 캐시는 매일 새로 받는다
+rm -f tool/.cache/goods.json tool/.cache/product_images.json \
+      tool/.cache/op/*_series.json tool/.cache/op/*_products.json \
+      tool/.cache/g/tcg_* tool/.cache/g/tcgdex_* tool/.cache/g/digimon_kr_* tool/.cache/g/riftbound_*
+
+run() { echo "::group::$1"; timeout 90m python "tool/$1.py" "${@:2}" || echo "::warning::$1 실패 — 어제 만든 데이터를 그대로 올린다"; echo "::endgroup::"; }
+run build_ko          # 포켓몬 한국판 (pokemoncard.co.kr) → assets/ko.json, packs/
+run build_ja_ko       # 일본어 → 한글 카드 이름 사전 (ko.json 필요)
+run build_en          # 포켓몬 영문판 빠진 그림·팩 그림 → assets/en.json
+run build_ja          # 포켓몬 일본판 그림·상품번호·팩 그림 → assets/ja.json
+run build_op          # 원피스 한국·일본·영문 공식 → assets/op.json, op_packs/
+run build_games       # 디지몬·리프트바운드 → assets/g_*.json, g_packs/
+
+for f in ko ja_ko en ja op g_digimon g_riftbound; do
+  [ -f "assets/$f.json" ] && cp "assets/$f.json" site/data/
+done
+cp -r assets/packs assets/g_packs assets/op_packs site/data/
+python - <<'PY'
+import datetime, json, os
+files = sorted(f for f in os.listdir("site/data") if f.endswith(".json"))
+json.dump({"updated": datetime.datetime.now(datetime.timezone.utc).isoformat(), "files": files},
+          open("site/data/index.json", "w"))
+print("앱 데이터", files)
+PY

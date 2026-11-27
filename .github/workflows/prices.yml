@@ -18,7 +18,7 @@ concurrency:
 jobs:
   prices:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -39,6 +39,16 @@ jobs:
           restore-keys: history-
       - run: pip install py7zr
       - run: python build_history.py site state
+      # 앱 데이터(새 팩·카드 이름·그림)도 매일 다시 만든다. 받은 것은 캐시로 이어 가서 새로 생긴 것만 받는다
+      - uses: actions/cache@v4
+        with:
+          path: |
+            tool/.cache
+            assets
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+      - run: pip install pillow
+      - run: bash build_data.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
