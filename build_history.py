@@ -45,6 +45,7 @@ def summarize(day, state):
     if os.path.exists(p):
         return json.load(gzip.open(p, "rt"))
     import py7zr
+    time.sleep(3)  # tcgcsv 가 몰아서 받으면 429 로 막는다
     blob = get(f"https://tcgcsv.com/archive/tcgplayer/prices-{day}.ppmd.7z", binary=True)
     tmp = tempfile.mkdtemp()
     try:
