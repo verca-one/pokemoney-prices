@@ -18,7 +18,7 @@ concurrency:
 jobs:
   prices:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -31,6 +31,14 @@ jobs:
         env:
           # 시세 추이 기록을 이어 붙이려고 지금 올라가 있는 사이트 주소를 넘긴다
           PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      # 카드별 시세 그래프: 지난 시세(tcgcsv 일별 보관 파일)와 매일 쌓는 기록. state 는 실행 사이에 캐시로 이어 간다
+      - uses: actions/cache@v4
+        with:
+          path: state
+          key: history-${{ github.run_id }}
+          restore-keys: history-
+      - run: pip install py7zr
+      - run: python build_history.py site state
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
