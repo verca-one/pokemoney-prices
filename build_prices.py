@@ -1,7 +1,7 @@
 # 시세 서버: 포켓몬 최신 팩의 카드 시세를 팩마다 파일 하나로 모은다.
 # 앱은 카드마다 TCGdex 에 묻는 대신(팩당 5~15초) 이 파일 하나를 받는다.
 #
-#   python tool/build_prices.py [출력 폴더=prices] [언어판당 팩 수=40]
+#   python tool/build_prices.py [출력 폴더=prices] [언어판당 팩 수=60]
 #
 # GitHub Actions(.github/workflows/prices.yml)가 매일 돌려 GitHub Pages 로 올린다.
 # 출력: <폴더>/pokemon/<ja|en>/<세트ID>.json  (앱 PackData 와 같은 형식)
@@ -57,10 +57,11 @@ def pack(lang, sid):
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "prices"
-    per_lang = int(sys.argv[2]) if len(sys.argv) > 2 else 40
+    per_lang = int(sys.argv[2]) if len(sys.argv) > 2 else 60
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     for lang in ("ja", "en"):
-        sets = get(f"/{lang}/sets")[-per_lang:]  # 목록은 오래된 순 → 뒤가 최신
+        # 목록은 대체로 오래된 순이지만 새 팩이 중간에 끼기도 한다. 앱은 뒤에서 20개를 받으니 넉넉히 모은다
+        sets = get(f"/{lang}/sets")[-per_lang:]
         d = os.path.join(out, "pokemon", lang)
         os.makedirs(d, exist_ok=True)
         done = []
