@@ -24,7 +24,7 @@ os.makedirs(PACKS, exist_ok=True)
 H = {"User-Agent": "Mozilla/5.0", "Accept-Language": "ko-KR,ko;q=0.9"}
 
 
-def fetch(url, tries=5, binary=False):
+def fetch(url, tries=6, binary=False):
     for i in range(tries):
         try:
             b = urllib.request.urlopen(urllib.request.Request(url, headers=H), timeout=90).read()
@@ -32,7 +32,8 @@ def fetch(url, tries=5, binary=False):
         except Exception as e:
             if i == tries - 1 or getattr(e, "code", 0) == 404:
                 raise
-            time.sleep(3 * (i + 1))
+            # tcgcsv 는 몰아서 받으면 429 로 막는다 → 길게 쉬었다 다시
+            time.sleep((30 if getattr(e, "code", 0) == 429 else 3) * (i + 1))
 
 
 def cached(name, make):
