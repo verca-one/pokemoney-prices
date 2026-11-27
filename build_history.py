@@ -43,7 +43,9 @@ def summarize(day, state):
     """하루 보관 파일 → {분류: {상품번호: 최고 시장가(센트)}} (판본·포일 중 가장 높은 값, 앱 bestPrice 와 같은 규칙)."""
     p = os.path.join(state, "arch", f"{day}.json.gz")
     if os.path.exists(p):
-        return json.load(gzip.open(p, "rt"))
+        cached = json.load(gzip.open(p, "rt"))
+        if all(c in cached for c in CATS):  # 분류가 새로 늘었으면 다시 뽑는다
+            return cached
     import py7zr
     time.sleep(3)  # tcgcsv 가 몰아서 받으면 429 로 막는다
     blob = get(f"https://tcgcsv.com/archive/tcgplayer/prices-{day}.ppmd.7z", binary=True)
