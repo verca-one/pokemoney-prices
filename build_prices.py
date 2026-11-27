@@ -66,7 +66,9 @@ def main():
     priced = {}  # 언어판별 오늘 모은 카드 전부 (시세 추이용)
     for lang in ("ja", "en"):
         # 목록은 대체로 오래된 순이지만 새 팩이 중간에 끼기도 한다. 앱은 뒤에서 20개를 받으니 넉넉히 모은다
-        sets = get(f"/{lang}/sets")[-per_lang:]
+        # 'tcgp' 시리즈 = 모바일 게임 TCG Pocket 의 디지털 카드 (시세 없음) → 빼야 실물 팩이 60개 안에 들어온다
+        pocket = {s["id"] for s in (get(f"/{lang}/series/tcgp") or {}).get("sets", [])}
+        sets = [s for s in get(f"/{lang}/sets") if s["id"] not in pocket][-per_lang:]
         d = os.path.join(out, "pokemon", lang)
         os.makedirs(d, exist_ok=True)
         done = []
