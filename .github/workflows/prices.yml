@@ -32,15 +32,21 @@ jobs:
           # 시세 추이 기록을 이어 붙이려고 지금 올라가 있는 사이트 주소를 넘긴다
           PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
       # 카드별 시세 그래프: 지난 시세(tcgcsv 일별 보관 파일)와 매일 쌓는 기록. state 는 실행 사이에 캐시로 이어 간다
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: state
           key: history-${{ github.run_id }}
           restore-keys: history-
       - run: pip install py7zr
       - run: python build_history.py site state
+      # 배포가 실패해도 받은 것을 잃지 않게 바로 저장한다
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state
+          key: history-${{ github.run_id }}
       # 앱 데이터(새 팩·카드 이름·그림)도 매일 다시 만든다. 받은 것은 캐시로 이어 가서 새로 생긴 것만 받는다
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             tool/.cache
@@ -49,8 +55,21 @@ jobs:
           restore-keys: data-
       - run: pip install pillow
       - run: bash build_data.sh
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            tool/.cache
+            assets
+          key: data-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # 가끔 GitHub 가 방금 올린 파일을 못 찾는다(No artifacts named github-pages) → 잠깐 기다렸다 한 번 더
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
