@@ -6,7 +6,8 @@
 # GitHub Actions(.github/workflows/prices.yml)가 매일 돌려 GitHub Pages 로 올린다.
 # 출력: <폴더>/pokemon/<ja|en>/<세트ID>.json  (앱 PackData 와 같은 형식)
 #       <폴더>/pokemon/<ja|en>/index.json     ({"updated": ..., "sets": [세트ID, ...]})
-#       <폴더>/pokemon/history.json           ({"days": [{"d": 날짜, "ja": 원, "en": 원}, ...]} 비싼 카드 100장 평균)
+#       <폴더>/pokemon/history.json           ({"days": [{"d": 날짜, "ja": 원, "en": 원, "onepiece": 원, "digimon": 원, "riftbound": 원}, ...]}
+#                                             비싼 카드 100장 평균. 포켓몬 밖의 게임은 TCGPlayer(tcgcsv) 시장가)
 #       <폴더>/pokemon/en/images.json         ({"updated": ..., "cards": {카드ID: TCGPlayer 이미지}})
 # 시세 고르는 규칙은 앱 lib/tcgdex.dart bestPrice 와 같아야 한다.
 import datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
@@ -84,6 +85,11 @@ def main():
         if lang == "en":
             json.dump({"updated": now, "cards": en_images(sets)}, open(os.path.join(d, "images.json"), "w"),
                       separators=(",", ":"))
+    for game, cat in GAMES.items():
+        try:
+            priced[game] = [{"amount": v, "cur": "USD"} for v in tcg_card_prices(cat)]
+        except Exception as e:  # 한 게임이 실패해도 나머지 기록은 남긴다
+            print("실패", game, e)
     history(out, priced)
 
 
@@ -114,11 +120,32 @@ def history(out, priced):
 
 
 TCG = "https://tcgcsv.com/tcgplayer/3"
+GAMES = {"onepiece": 68, "digimon": 63, "riftbound": 89}  # tcgcsv 분류 번호 (앱 assets/g_*.json 의 price.cat)
 
 
-def tcg(path):
-    r = urllib.request.Request(TCG + path, headers=H)
+def tcg(path, base=TCG):
+    r = urllib.request.Request(base + path, headers=H)
     return json.loads(urllib.request.urlopen(r, timeout=60).read())["results"]
+
+
+def tcg_card_prices(cat):
+    """한 게임의 모든 카드 시장가(USD, 카드마다 판본 중 최고값). 번호가 없는 상품(박스·팩)은 뺀다."""
+    base = f"https://tcgcsv.com/tcgplayer/{cat}"
+
+    def group(g):
+        cards = {p["productId"] for p in tcg(f"/{g}/products", base)
+                 if any(e["name"] == "Number" for e in p.get("extendedData", []))}
+        best = {}
+        for p in tcg(f"/{g}/prices", base):
+            v = p.get("marketPrice")
+            if p["productId"] in cards and isinstance(v, (int, float)) and v > 0:
+                best[p["productId"]] = max(v, best.get(p["productId"], 0))
+        return list(best.values())
+
+    with ThreadPoolExecutor(8) as ex:
+        out = [v for vs in ex.map(group, [g["groupId"] for g in tcg("/groups", base)]) for v in vs]
+    print("tcgcsv", cat, len(out))
+    return out
 
 
 def num_key(num, total=None):
