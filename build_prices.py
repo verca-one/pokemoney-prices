@@ -6,9 +6,10 @@
 # GitHub Actions(.github/workflows/prices.yml)가 매일 돌려 GitHub Pages 로 올린다.
 # 출력: <폴더>/pokemon/<ja|en>/<세트ID>.json  (앱 PackData 와 같은 형식)
 #       <폴더>/pokemon/<ja|en>/index.json     ({"updated": ..., "sets": [세트ID, ...]})
+#       <폴더>/pokemon/history.json           ({"days": [{"d": 날짜, "ja": 원, "en": 원}, ...]} 비싼 카드 100장 평균)
 #       <폴더>/pokemon/en/images.json         ({"updated": ..., "cards": {카드ID: TCGPlayer 이미지}})
 # 시세 고르는 규칙은 앱 lib/tcgdex.dart bestPrice 와 같아야 한다.
-import datetime, json, os, re, sys, time, urllib.parse, urllib.request
+import datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = "https://api.tcgdex.net/v2"
@@ -60,6 +61,7 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "prices"
     per_lang = int(sys.argv[2]) if len(sys.argv) > 2 else 60
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    priced = {}  # 언어판별 오늘 모은 카드 전부 (시세 추이용)
     for lang in ("ja", "en"):
         # 목록은 대체로 오래된 순이지만 새 팩이 중간에 끼기도 한다. 앱은 뒤에서 20개를 받으니 넉넉히 모은다
         sets = get(f"/{lang}/sets")[-per_lang:]
@@ -76,11 +78,39 @@ def main():
                       open(os.path.join(d, s["id"] + ".json"), "w", encoding="utf-8"),
                       ensure_ascii=False, separators=(",", ":"))
             done.append(s["id"])
+            priced.setdefault(lang, []).extend(cards)
             print(lang, s["id"], len(cards), flush=True)
         json.dump({"updated": now, "sets": done}, open(os.path.join(d, "index.json"), "w"))
         if lang == "en":
             json.dump({"updated": now, "cards": en_images(sets)}, open(os.path.join(d, "images.json"), "w"),
                       separators=(",", ":"))
+    history(out, priced)
+
+
+def history(out, priced):
+    """시세 추이: 매일 언어판별 '비싼 카드 100장 원화 평균'을 history.json 에 하루 한 줄씩 쌓는다.
+    Pages 는 매번 새로 배포되므로, 지금 올라가 있는 기록을 받아 오늘 값을 더해 다시 올린다."""
+    url = os.environ.get("PAGES_URL", "").rstrip("/")
+    days = []
+    if url:
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(url + "/pokemon/history.json", headers=H), timeout=60)
+            days = json.loads(r.read())["days"]
+        except urllib.error.HTTPError as e:
+            if e.code != 404:  # 404 = 첫 실행. 그 밖의 실패에 빈 기록으로 덮어쓰면 기록이 사라진다
+                raise
+    rates = json.loads(urllib.request.urlopen("https://open.er-api.com/v6/latest/USD", timeout=60).read())["rates"]
+    krw = {"USD": rates["KRW"], "EUR": rates["KRW"] / rates["EUR"]}
+    kst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
+    row = {"d": kst}
+    for lang, cards in priced.items():
+        top = sorted((c["amount"] * krw[c["cur"]] for c in cards), reverse=True)[:100]
+        if top:
+            row[lang] = round(sum(top) / len(top))
+    days = [x for x in days if x["d"] != kst] + [row]  # 같은 날 다시 돌리면 덮어쓴다
+    days = sorted(days, key=lambda x: x["d"])[-1100:]  # 3년 치
+    json.dump({"days": days}, open(os.path.join(out, "pokemon", "history.json"), "w"), separators=(",", ":"))
+    print("시세 추이", row)
 
 
 TCG = "https://tcgcsv.com/tcgplayer/3"

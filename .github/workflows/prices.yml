@@ -28,6 +28,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: python build_prices.py site 60
+        env:
+          # 시세 추이 기록을 이어 붙이려고 지금 올라가 있는 사이트 주소를 넘긴다
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
