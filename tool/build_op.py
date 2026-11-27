@@ -205,6 +205,10 @@ def main():
                 sets.setdefault(code, {})[lang + "_pack"] = f
         print(lang, "팩 이미지", len(done))
 
+    try:
+        out["pids"] = tcg_pids()
+    except Exception as e:  # 시세 그래프용 짝짓기가 실패해도 이름·그림 데이터는 만든다
+        print("TCGPlayer 짝짓기 실패", e)
     path = os.path.join(ROOT, "assets", "op.json")
     json.dump({"sets": sets, **out}, io.open(path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("저장", path, os.path.getsize(path) // 1024, "KB", "팩", len(sets))
@@ -212,6 +216,42 @@ def main():
         print(" ", c, sets.get(c))
     for k in ["OP15-001", "OP15-001_p1", "OP01-120_p2"]:
         print(" ", k, out["ko"].get(k), out["ja"].get(k), out["en"].get(k))
+
+
+def tcg_pids():
+    """optcgapi 카드(앱 OpCard.id) → TCGPlayer 상품번호 (카드 시세 그래프: 시세 서버 hist/tcg/68).
+    optcgapi 에는 상품번호가 없지만 시세가 TCGPlayer 시장가라서, 같은 카드 번호의 상품 중 오늘 시세가 가장 가까운 것과 짝짓는다
+    (패럴렐처럼 번호가 같은 변형도 시세로 갈린다)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from build_games import ext, tcg_groups, tcg_products
+
+    def prices(gid):
+        u = f"https://tcgcsv.com/tcgplayer/68/{gid}/prices"
+        r = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "card-price-scanner/1.0"}), timeout=60).read())
+        best = {}
+        for p in r["results"]:
+            if isinstance(p.get("marketPrice"), (int, float)):
+                best[p["productId"]] = max(p["marketPrice"], best.get(p["productId"], 0))
+        return best
+
+    groups = tcg_groups(68)
+    with ThreadPoolExecutor(4) as ex:
+        prods = list(ex.map(lambda g: tcg_products(68, g["groupId"]), groups))
+        prc = list(ex.map(lambda g: prices(g["groupId"]), groups))
+    by_num = {}
+    for ps, pr in zip(prods, prc):
+        for p in ps:
+            n = (ext(p).get("Number") or "").strip()
+            if n and p["productId"] in pr:
+                by_num.setdefault(n, []).append((p["productId"], pr[p["productId"]]))
+    out = {}
+    for path in ("/allSetCards/", "/allSTCards/"):
+        for c in json.loads(urllib.request.urlopen(urllib.request.Request("https://optcgapi.com/api" + path, headers={"User-Agent": "card-price-scanner/1.0"}), timeout=120).read()):
+            v, cands = c.get("market_price"), by_num.get(c["card_set_id"])
+            if isinstance(v, (int, float)) and cands:
+                out[c.get("card_image_id") or c["card_set_id"]] = min(cands, key=lambda x: abs(x[1] - v))[0]
+    print("원피스 TCGPlayer 짝", len(out))
+    return out
 
 
 if __name__ == "__main__":
