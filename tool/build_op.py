@@ -230,11 +230,10 @@ def main():
 def tcg_by_num():
     """TCGPlayer 원피스(분류 68) 카드 번호 → [(상품번호, 오늘 시장가 USD), ...]. tcgcsv 라서 서버에서도 막히지 않는다."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from build_games import ext, tcg_groups, tcg_products
+    from build_games import ext, fetch, tcg_groups, tcg_products
 
     def prices(gid):
-        u = f"https://tcgcsv.com/tcgplayer/68/{gid}/prices"
-        r = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "card-price-scanner/1.0"}), timeout=60).read())
+        r = json.loads(fetch(f"https://tcgcsv.com/tcgplayer/68/{gid}/prices"))
         best = {}
         for p in r["results"]:
             if isinstance(p.get("marketPrice"), (int, float)):

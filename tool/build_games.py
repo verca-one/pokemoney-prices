@@ -27,13 +27,15 @@ H = {"User-Agent": "Mozilla/5.0", "Accept-Language": "ko-KR,ko;q=0.9"}
 def fetch(url, tries=6, binary=False):
     for i in range(tries):
         try:
-            b = urllib.request.urlopen(urllib.request.Request(url, headers=H), timeout=90).read()
+            # tcgcsv 는 프로그램 이름을 밝히라고 한다(일반 브라우저 이름이면 막을 수 있다)
+            h = {**H, "User-Agent": "card-price-scanner/1.0"} if "tcgcsv.com" in url else H
+            b = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=90).read()
             return b if binary else b.decode("utf-8", "replace")
         except Exception as e:
             if i == tries - 1 or getattr(e, "code", 0) == 404:
                 raise
-            # tcgcsv 는 몰아서 받으면 429 로 막는다 → 길게 쉬었다 다시
-            time.sleep((30 if getattr(e, "code", 0) == 429 else 3) * (i + 1))
+            # tcgcsv 는 몰아서 받으면 429·401 로 막는다 → 길게 쉬었다 다시
+            time.sleep((30 if getattr(e, "code", 0) in (401, 429) else 3) * (i + 1))
 
 
 def cached(name, make):
