@@ -31,6 +31,7 @@ for f in ko ja_ko en ja op g_digimon g_riftbound; do
   new="assets/$f.json"
   if [ ! -f "$new" ] || [ "$(stat -c%s "$new")" -lt $(( $(stat -c%s "$base" 2>/dev/null || echo 0) * 8 / 10 )) ]; then
     echo "::warning::$f.json 이 기준보다 크게 줄어 기준 데이터를 올린다"
+    echo "$f" >> /tmp/fallback.txt
     [ -f "$base" ] && cp "$base" "site/data/$f.json"
   else
     cp "$new" site/data/
@@ -44,3 +45,5 @@ json.dump({"updated": datetime.datetime.now(datetime.timezone.utc).isoformat(), 
           open("site/data/index.json", "w"))
 print("앱 데이터", files)
 PY
+# 카드 그림 점검 → 게임 총괄 → 관리자 보고서 (site/report.json)
+python tool/check_images.py site /tmp/fallback.txt || echo "::warning::그림 점검 실패"
