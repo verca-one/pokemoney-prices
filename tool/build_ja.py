@@ -53,6 +53,7 @@ def main():
         for p in prods:
             n = ext(p).get("Number")
             if n:
+                n = re.sub(r"/[A-Za-z].*$", "", n)  # 프로모 '288/SV-P' → '288' (TCGdex 는 번호만)
                 by_num.setdefault(num_key(n, total), p)
         for c in d.get("cards", []):
             p = by_num.get(num_key(c["localId"], total))
