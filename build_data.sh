@@ -10,6 +10,10 @@ rm -f tool/.cache/goods.json tool/.cache/product_images.json \
       tool/.cache/op/*_series.json tool/.cache/op/*_products.json \
       tool/.cache/g/tcg_* tool/.cache/g/tcgdex_* tool/.cache/g/digimon_kr_* tool/.cache/g/riftbound_*
 
+# 디지몬 한국 공식 사이트는 서버(GitHub) 접속을 막는다 → PC 가 매주 받아 올린 목록·팩 그림을 쓴다 (tool/digimon_kr_upload.ps1)
+cp seed/digimon_kr/*.json tool/.cache/g/ 2>/dev/null
+cp seed/g_packs/* assets/g_packs/ 2>/dev/null
+
 run() { echo "::group::$1"; timeout 90m python "tool/$1.py" "${@:2}" || echo "::warning::$1 실패 — 어제 만든 데이터를 그대로 올린다"; echo "::endgroup::"; }
 run build_ko          # 포켓몬 한국판 (pokemoncard.co.kr) → assets/ko.json, packs/
 run build_ja_ko       # 일본어 → 한글 카드 이름 사전 (ko.json 필요)

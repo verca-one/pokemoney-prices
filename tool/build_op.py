@@ -206,14 +206,19 @@ def main():
         print(lang, "팩 이미지", len(done))
 
     path = os.path.join(ROOT, "assets", "op.json")
+    by_num = tcg_by_num()
     try:
-        out["pids"] = tcg_pids()
+        out["pids"] = tcg_pids(by_num)
     except Exception as e:  # 시세 그래프용 짝짓기가 실패하면 지난번 짝을 그대로 쓴다
         print("TCGPlayer 짝짓기 실패, 지난번 것을 쓴다", e)
         # 서버(GitHub)에서는 optcgapi 가 401 로 막는다 → 지난번 것, 없으면 기준 데이터(seed/, 앱에 넣은 것)
         for old in (path, os.path.join(ROOT, "seed", "op.json")):
             if not out.get("pids") and os.path.exists(old):
                 out["pids"] = json.load(io.open(old, encoding="utf-8")).get("pids", {})
+    # 짝이 없는 카드(새 팩 등): 같은 번호의 TCGPlayer 후보와 오늘 시세(센트)를 넣어 두면 앱이 폰에서 optcgapi 시세와 가장 가까운 것을 고른다
+    nums = {cid.split("_")[0] for lang in ("ko", "ja", "en") for cid in out[lang] if cid not in out["pids"]}
+    out["cands"] = {n: [[pid, round(v * 100)] for pid, v in by_num[n]] for n in sorted(nums) if n in by_num}
+    print("짝 없는 카드 번호", len(nums), "후보 넣음", len(out["cands"]))
     json.dump({"sets": sets, **out}, io.open(path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("저장", path, os.path.getsize(path) // 1024, "KB", "팩", len(sets))
     for c in ["OP-15", "OP-01", "EB-04", "ST-01"]:
@@ -222,10 +227,8 @@ def main():
         print(" ", k, out["ko"].get(k), out["ja"].get(k), out["en"].get(k))
 
 
-def tcg_pids():
-    """optcgapi 카드(앱 OpCard.id) → TCGPlayer 상품번호 (카드 시세 그래프: 시세 서버 hist/tcg/68).
-    optcgapi 에는 상품번호가 없지만 시세가 TCGPlayer 시장가라서, 같은 카드 번호의 상품 중 오늘 시세가 가장 가까운 것과 짝짓는다
-    (패럴렐처럼 번호가 같은 변형도 시세로 갈린다)."""
+def tcg_by_num():
+    """TCGPlayer 원피스(분류 68) 카드 번호 → [(상품번호, 오늘 시장가 USD), ...]. tcgcsv 라서 서버에서도 막히지 않는다."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from build_games import ext, tcg_groups, tcg_products
 
@@ -248,6 +251,13 @@ def tcg_pids():
             n = (ext(p).get("Number") or "").strip()
             if n and p["productId"] in pr:
                 by_num.setdefault(n, []).append((p["productId"], pr[p["productId"]]))
+    return by_num
+
+
+def tcg_pids(by_num):
+    """optcgapi 카드(앱 OpCard.id) → TCGPlayer 상품번호 (카드 시세 그래프: 시세 서버 hist/tcg/68).
+    optcgapi 에는 상품번호가 없지만 시세가 TCGPlayer 시장가라서, 같은 카드 번호의 상품 중 오늘 시세가 가장 가까운 것과 짝짓는다
+    (패럴렐처럼 번호가 같은 변형도 시세로 갈린다). 서버(GitHub)에서는 optcgapi 가 막혀 예외가 난다."""
     out = {}
     for path in ("/allSetCards/", "/allSTCards/"):
         for c in json.loads(urllib.request.urlopen(urllib.request.Request("https://optcgapi.com/api" + path, headers={"User-Agent": "card-price-scanner/1.0"}), timeout=120).read()):
