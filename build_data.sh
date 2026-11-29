@@ -21,6 +21,7 @@ run build_en          # 포켓몬 영문판 빠진 그림·팩 그림 → assets
 run build_ja          # 포켓몬 일본판 그림·상품번호·팩 그림 → assets/ja.json
 run build_op          # 원피스 한국·일본·영문 공식 → assets/op.json, op_packs/
 run build_games       # 디지몬·리프트바운드 → assets/g_*.json, g_packs/
+run fix_images        # 안 열리는 거래소 사진 → 공식 그림·일반판 그림으로 (tool/.cache/img_alive.json)
 
 # 공식 사이트가 서버 접속을 막거나 일부만 주면 데이터가 크게 준다(예: 디지몬 한국판 0개).
 # 그럴 땐 기준(seed/ = 앱에 넣은 정상 데이터, 또는 어제 올린 것 중 큰 쪽)을 그대로 올린다.
