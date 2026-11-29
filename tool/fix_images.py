@@ -130,11 +130,11 @@ def main():
             continue
         cards, fixed = d.get("cards", {}), 0
         base = {}
-        for c in cards.values():
-            if not c.get("v"):
-                for ed, u in c.get("i", {}).items():
-                    if u not in bad:
-                        base.setdefault((c["no"], ed), u)
+        # 일반판 그림을 먼저, 없으면 같은 번호의 다른 변형 그림
+        for c in sorted(cards.values(), key=lambda c: bool(c.get("v"))):
+            for ed, u in c.get("i", {}).items():
+                if u not in bad:
+                    base.setdefault((c["no"], ed), u)
         for c in cards.values():
             for ed, u in list(c.get("i", {}).items()):
                 if u in bad:
