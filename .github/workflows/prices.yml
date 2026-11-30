@@ -7,7 +7,7 @@ on:
   workflow_dispatch: # Actions 탭에서 바로 돌릴 수도 있다
 
 permissions:
-  contents: read
+  contents: write # 시세 기록(records/)을 매일 커밋
   pages: write
   id-token: write
 
@@ -64,6 +64,13 @@ jobs:
             tool/.cache
             assets
           key: data-${{ github.run_id }}
+      - name: 시세 기록 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add records
+          git commit -qm "시세 기록 $(date -u +%F)" || exit 0
+          git pull --rebase -q && git push -q || echo "::warning::시세 기록 커밋 실패"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

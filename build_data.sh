@@ -50,3 +50,5 @@ PY
 python tool/check_images.py site /tmp/fallback.txt || echo "::warning::그림 점검 실패"
 # 포켓원피 인기카드 (7일 상승률, site/popular.json)
 python tool/build_popular.py site state || echo "::warning::인기카드 실패"
+# 관리자 시세 기록 (상품별 카드 시세·믿음정도, site/records + 저장소 records/ 에 매일 커밋)
+python tool/build_records.py site state records || echo "::warning::시세 기록 실패"
