@@ -48,3 +48,5 @@ print("앱 데이터", files)
 PY
 # 카드 그림 점검 → 게임 총괄 → 관리자 보고서 (site/report.json)
 python tool/check_images.py site /tmp/fallback.txt || echo "::warning::그림 점검 실패"
+# 포켓원피 인기카드 (7일 상승률, site/popular.json)
+python tool/build_popular.py site state || echo "::warning::인기카드 실패"

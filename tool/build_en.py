@@ -3,7 +3,8 @@
 #
 #   python tool/build_en.py
 #
-# en.json: {"cards": {TCGdex 카드ID: 이미지 주소}, "packs": {TCGdex 세트ID: 팩 이미지 파일}}
+# en.json: {"cards": {TCGdex 카드ID: 이미지 주소}, "packs": {TCGdex 세트ID: 팩 이미지 파일}, "pids": {TCGdex 카드ID: TCGPlayer 상품번호}}
+# pids 는 서버 인기카드 계산(tool/build_popular.py)에 쓴다.
 # 세트 짝: TCGdex 세트 약칭(abbreviation.official) = tcgcsv 그룹 약칭. 카드 짝: (번호, 공식 장수).
 import io, json, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -64,7 +65,7 @@ def main():
     for c in recent:
         if not ok.get(c["image"] + "/low.webp", True):
             c["image"] = None
-    cards, packs = {}, {}
+    cards, packs, pids = {}, {}, {}
     for d in details:
         abbr = ((d.get("abbreviation") or {}).get("official") or "").upper()
         cand = by_abbr.get(abbr, []) if abbr else []
@@ -81,19 +82,23 @@ def main():
             cover_from_cards(d, cards, packs)
             continue
         total = (d.get("cardCount") or {}).get("official")
-        by_num = {}
+        by_num, pid_num = {}, {}
         for p in prods:
             n = ext(p).get("Number")
+            if n:
+                pid_num.setdefault(num_key(n, total), p["productId"])
             if n and p.get("imageUrl"):
                 by_num.setdefault(num_key(n, total), big(p["imageUrl"]))
         for c in d.get("cards", []):
+            if pid := pid_num.get(num_key(c["localId"], total)):
+                pids[c["id"]] = pid
             if not c.get("image"):
                 u = by_num.get(num_key(c["localId"], total))
                 if u:
                     cards[c["id"]] = u
         cover_from_cards(d, cards, packs)
     out = os.path.join(ROOT, "assets", "en.json")
-    json.dump({"cards": cards, "packs": packs}, io.open(out, "w", encoding="utf-8"), separators=(",", ":"))
+    json.dump({"cards": cards, "packs": packs, "pids": pids}, io.open(out, "w", encoding="utf-8"), separators=(",", ":"))
     no_img = sum(1 for d in details for c in d.get("cards", []) if not c.get("image"))
     print("영문 세트", len(details), "팩 이미지", len(packs), "| 이미지 없는 카드", no_img, "중 채움", len(cards))
 
