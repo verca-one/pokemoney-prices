@@ -27,11 +27,41 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # 실행 환경의 인증서 목록이 낡아 TCGdex 접속이 '인증서 만료'로 실패한 적이 있다(2026-12-02).
-      # 검증은 그대로 두고, 최신 공인 인증서 목록(certifi)을 쓰게 한다
-      - run: |
-          pip install --quiet certifi
-          echo "SSL_CERT_FILE=$(python -m certifi)" >> "$GITHUB_ENV"
+      # TCGdex 는 지역별 서버가 따로 있는데, 북미 서버의 인증서가 만료돼 접속이 실패한 적이 있다(2026-12-02).
+      # 연결된 서버의 인증서가 깨져 있으면, 검증은 그대로 둔 채 TCGdex 의 다른 지역 정상 서버로 연결한다.
+      - name: TCGdex 서버 인증서 점검
+        run: |
+          python - <<'PY'
+          import json, socket, ssl, subprocess, urllib.request
+          host = "api.tcgdex.net"
+
+          def ok(ip):
+              try:
+                  with socket.create_connection((ip, 443), timeout=15) as s:
+                      with ssl.create_default_context().wrap_socket(s, server_hostname=host):
+                          return True
+              except Exception as e:
+                  print(ip, e)
+                  return False
+
+          if ok(socket.gethostbyname(host)):
+              print("TCGdex 서버 정상")
+              raise SystemExit
+          ips = []
+          for sub in ("51.105.0.0/16", "211.234.0.0/16"):  # 유럽·한국에서 보이는 서버를 구글 DNS 에 묻는다
+              try:
+                  d = json.load(urllib.request.urlopen(
+                      f"https://dns.google/resolve?name={host}&type=A&edns_client_subnet={sub}", timeout=30))
+                  ips += [a["data"] for a in d.get("Answer", []) if a.get("type") == 1]
+              except Exception as e:
+                  print("DNS 조회 실패", sub, e)
+          for ip in dict.fromkeys(ips):
+              if ok(ip):
+                  subprocess.run(["sudo", "sh", "-c", f"echo '{ip} {host}' >> /etc/hosts"], check=True)
+                  print("::warning::TCGdex 기본 서버 인증서 문제 → 다른 지역 서버 사용", ip)
+                  raise SystemExit
+          print("::warning::TCGdex 의 정상 서버를 찾지 못함")
+          PY
       - run: python build_prices.py site 60
         env:
           # 시세 추이 기록을 이어 붙이려고 지금 올라가 있는 사이트 주소를 넘긴다
