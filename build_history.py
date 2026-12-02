@@ -10,6 +10,7 @@
 #    <상태>/daily/<이름>.json.gz = {날짜: {카드ID: [값, 통화]}} 최대 400일.
 #    출력: <사이트>/hist/pokemon/<ja|en>/<세트ID>.json, <사이트>/hist/onepiece/<세트 앞부분>.json
 #          {"d": [...], "p": {카드ID: [값 또는 null, ...]}, "c": {카드ID: 통화}}
+# 3) 서버가 못 돈 날의 홈 지수(pokemon/history.json)를 1)의 보관 시세로 채운다 (fill_index_gaps, 최근 31일 안).
 # 앱 lib/price_history.dart 가 이 파일들을 읽는다.
 import datetime, glob, gzip, io, json, os, shutil, sys, tempfile, time, urllib.request
 from collections import defaultdict
@@ -70,6 +71,64 @@ def summarize(day, state):
     return out
 
 
+# 홈 지수(pokemon/history.json)의 열 → 그 지수와 같이 움직이는 tcgcsv 분류
+INDEX_CATS = {"en": "3", "ja": "85", "onepiece": "68", "digimon": "63", "riftbound": "89"}
+
+
+def fill_index_gaps(site, arch, card_pids):
+    """서버가 못 돈 날의 지수를 보관 시세로 채운다.
+    지수(d) = 가까운 실제 기록일 r 의 지수 × [d 의 비싼 카드 100장 평균 ÷ r 의 평균] (둘 다 그 분류의 보관 시세).
+    채운 값은 그 줄의 "est" 에 열 이름을 적어 실제 기록과 구분하고, 돌 때마다 다시 계산한다.
+    arch: {날짜: {분류: {상품번호: 센트}}}, card_pids: {분류: 카드 상품번호 집합}."""
+    p = os.path.join(site, "pokemon", "history.json")
+    if not os.path.exists(p):
+        return
+    rows = {x["d"]: x for x in json.load(open(p))["days"]}
+    if not rows:
+        return
+    first, last = (datetime.date.fromisoformat(d) for d in (min(rows), max(rows)))
+    dates = [(first + datetime.timedelta(i)).isoformat() for i in range((last - first).days + 1)]
+    cache = {}
+
+    def basket(day, cat):
+        if (day, cat) not in cache:
+            s, ids = arch.get(day, {}).get(cat), card_pids.get(cat)
+            top = sorted((v for pid, v in s.items() if pid in ids), reverse=True)[:100] if s and ids else []
+            cache[day, cat] = sum(top) / len(top) if len(top) == 100 else None
+        return cache[day, cat]
+
+    filled = []
+    for key, cat in INDEX_CATS.items():
+        real = [d for d in rows if isinstance(rows[d].get(key), (int, float)) and key not in rows[d].get("est", [])]
+        for d in dates:
+            if d in real or not basket(d, cat):
+                continue
+            near = sorted(real, key=lambda r: abs((datetime.date.fromisoformat(r) - datetime.date.fromisoformat(d)).days))
+            r = next((r for r in near if basket(r, cat)), None)
+            if r:
+                row = rows.setdefault(d, {"d": d})
+                row[key] = round(rows[r][key] * basket(d, cat) / basket(r, cat))
+                row["est"] = sorted(set(row.get("est", [])) | {key})
+                filled.append(f"{d}:{key}")
+    json.dump({"days": [rows[d] for d in sorted(rows)]}, open(p, "w"), separators=(",", ":"))
+    print("지수 빠진 날 채움", len(filled), filled[:20])
+
+
+def index_card_pids(site):
+    """지수에 들어가는 카드 상품번호: build_prices.py 가 오늘 적어 둔 것 + 일본판(앱 데이터 ja.json 의 pids)."""
+    out = {}
+    p = os.path.join(site, "hist", "cardpids.json")
+    if os.path.exists(p):
+        out = {c: {str(x) for x in v} for c, v in json.load(open(p)).items()}
+    url = os.environ.get("PAGES_URL", "").rstrip("/")
+    if url:
+        try:
+            out["85"] = {str(x) for x in get(url + "/data/ja.json")["pids"].values()}
+        except Exception as e:
+            print("일본판 카드 상품번호 못 받음", e)
+    return out
+
+
 def tcg_history(site, state, today):
     days = []
     for d in wanted_dates(today):
@@ -92,6 +151,7 @@ def tcg_history(site, state, today):
         for k, prices in shards.items():
             json.dump({"d": dates, "p": prices}, open(os.path.join(d, f"{k}.json"), "w"), separators=(",", ":"))
         print("TCGPlayer 지난 시세", cat, "상품", len(pids), "날짜", len(dates))
+    return dict(days)
 
 
 def daily(state, name, today_rows):
@@ -125,7 +185,11 @@ def main():
     site = sys.argv[1] if len(sys.argv) > 1 else "site"
     state = sys.argv[2] if len(sys.argv) > 2 else "state"
     today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
-    tcg_history(site, state, today)
+    arch = tcg_history(site, state, today)
+    try:
+        fill_index_gaps(site, arch, index_card_pids(site))
+    except Exception as e:  # 채우기가 실패해도 나머지 기록은 올린다
+        print("지수 빠진 날 채우기 실패", e)
 
     # 포켓몬: build_prices.py 가 오늘 만든 팩 파일에서
     for lang in ("ja", "en"):

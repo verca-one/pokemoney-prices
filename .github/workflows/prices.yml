@@ -39,6 +39,9 @@ jobs:
           restore-keys: history-
       - run: pip install py7zr
       - run: python build_history.py site state
+        env:
+          # 빠진 날 지수를 채울 때 일본판 카드 상품번호(data/ja.json)를 받는다
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
       # 배포가 실패해도 받은 것을 잃지 않게 바로 저장한다
       - uses: actions/cache/save@v4
         if: always()

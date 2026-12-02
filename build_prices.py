@@ -8,6 +8,7 @@
 #       <폴더>/pokemon/<ja|en>/index.json     ({"updated": ..., "sets": [세트ID, ...]})
 #       <폴더>/pokemon/history.json           ({"days": [{"d": 날짜, "ja": 원, "en": 원, "onepiece": 원, "digimon": 원, "riftbound": 원}, ...]}
 #                                             비싼 카드 100장 평균. 포켓몬 밖의 게임은 TCGPlayer(tcgcsv) 시장가)
+#       <폴더>/hist/cardpids.json             ({tcgcsv 분류: [지수에 들어가는 카드의 TCGPlayer 상품번호]} 빠진 날 지수 채우기용)
 #       <폴더>/pokemon/vending.json           ([{"name", "addr", "kind", "lat", "lng", ...}] 포켓몬 카드 자판기 위치)
 #       <폴더>/pokemon/en/images.json         ({"updated": ..., "cards": {카드ID: TCGPlayer 이미지}})
 # 시세 고르는 규칙은 앱 lib/tcgdex.dart bestPrice 와 같아야 한다.
@@ -28,6 +29,9 @@ def get(path, tries=4):
             if i == tries - 1:
                 raise
             time.sleep(3 * (i + 1))
+
+
+CARD_PIDS = {}  # tcgcsv 분류 → 지수에 들어가는 카드의 TCGPlayer 상품번호 (build_history.py 가 빠진 날 지수를 채울 때 쓴다)
 
 
 def best_price(card):
@@ -53,6 +57,10 @@ def pack(lang, sid):
     cards = []
     for d in details:
         bp = d and best_price(d)
+        if bp and lang == "en":
+            for v in ((d.get("pricing") or {}).get("tcgplayer") or {}).values():
+                if isinstance(v, dict) and v.get("productId"):
+                    CARD_PIDS.setdefault("3", set()).add(v["productId"])
         if bp:
             cards.append({"id": d["id"], "name": d["name"], "localId": str(d["localId"]),
                           "image": d.get("image"), "amount": bp[0], "cur": bp[1]})
@@ -94,6 +102,9 @@ def main():
         except Exception as e:  # 한 게임이 실패해도 나머지 기록은 남긴다
             print("실패", game, e)
     history(out, priced)
+    os.makedirs(os.path.join(out, "hist"), exist_ok=True)
+    json.dump({c: sorted(v) for c, v in CARD_PIDS.items()},
+              open(os.path.join(out, "hist", "cardpids.json"), "w"), separators=(",", ":"))
     vending(out)
 
 
@@ -166,6 +177,7 @@ def tcg_card_prices(cat):
             v = p.get("marketPrice")
             if p["productId"] in cards and isinstance(v, (int, float)) and v > 0:
                 best[p["productId"]] = max(v, best.get(p["productId"], 0))
+        CARD_PIDS.setdefault(str(cat), set()).update(cards)
         return list(best.values())
 
     with ThreadPoolExecutor(8) as ex:
