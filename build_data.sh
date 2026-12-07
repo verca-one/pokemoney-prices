@@ -52,3 +52,5 @@ python tool/check_images.py site /tmp/fallback.txt || echo "::warning::그림 �
 python tool/build_popular.py site state || echo "::warning::인기카드 실패"
 # 관리자 시세 기록 (상품별 카드 시세·믿음정도, site/records + 저장소 records/ 에 매일 커밋)
 python tool/build_records.py site state records || echo "::warning::시세 기록 실패"
+# 포켓몬 등급 카드 시세 PSA·CGC·BGS (PokemonPriceTracker 무료 하루 45장, 저장소 records/graded.json 에 이어 쌓음)
+python tool/build_graded.py site state records || echo "::warning::등급 시세 실패"

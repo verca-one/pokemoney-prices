@@ -95,6 +95,7 @@ jobs:
       - run: bash build_data.sh
         env:
           PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          PPT_API_KEY: ${{ secrets.PPT_API_KEY }} # 등급 시세 키 (출력하지 않음)
       - uses: actions/cache/save@v4
         if: always()
         with:
