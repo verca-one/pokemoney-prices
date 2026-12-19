@@ -140,7 +140,7 @@ def main():
         g = load(os.path.join(ASSETS, f"g_{gid}.json"), {}) or {}
         m = latest(s.get(cat, {}))
         cards = g.get("cards", {})
-        for ed in ("en", "ko"):
+        for ed in g.get("editions", ["en", "ko"]):
             names = {x[0]: x[1] for x in g.get("sets", {}).get(ed, [])}
             groups = {}
             for sid, ids in g.get("packs", {}).get(ed, {}).items():
@@ -151,7 +151,7 @@ def main():
                     n, i = c.get("n", {}), c.get("i", {})
                     groups.setdefault(sid, (names.get(sid) or sid, []))[1].append(
                         card(cid, n.get(ed) or n.get("en"), c.get("no", ""), i.get(ed) or i.get("en") or i.get("ko"), mv, ed, rate, CUR[ed]))
-            src = SRC["en"] if ed == "en" else "한국판 시세가 없어 영문판 TCGPlayer(최대 카드 거래소) 달러 시세를 원화 환산"
+            src = SRC["en"] if ed == "en" else f"{'일본판' if ed == 'ja' else '한국판'} 시세가 없어 영문판 TCGPlayer(최대 카드 거래소) 달러 시세를 원화 환산"
             put(gid, ed, src, packs_out(groups, list(names)))
 
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()

@@ -333,6 +333,58 @@ def fill_covers(G, cards, packs, sets):
                         break
 
 
+DB_JP = "https://www.dbs-cardgame.com/fw/jp/cardlist/"
+
+
+def dragonball_ja(G, cards, packs, sets):
+    """일본 공식 카드 목록(팩별) → 일본 이름·그림. 시세는 번호가 같은 영문판 카드(TCGPlayer)를 쓴다.
+    일본판 패러렐(_p1…)은 영문판 변형 카드에, 기본판은 변형 없는 카드에 붙인다. 영문판에 없는 카드는 시세 없이 따로 둔다."""
+    def cats():
+        h = fetch(DB_JP)
+        return re.findall(r'data-val="(58\d{4})"[^>]*>([^<]+)</a>', h)
+
+    def cat_cards(cid):
+        h = fetch(f"{DB_JP}?search=true&category%5B0%5D={cid}")
+        return re.findall(r'data-src="detail\.php\?card_no=([^"&]+)(?:&(?:amp;)?p=(_p\d+))?"[^>]*>'
+                          r'<img[^>]*data-src="\.\./\.\./([^"]+)"[^>]*alt="[^ "]+ ([^"]*)"', h)
+
+    cl = cached("dragonball_jp_cats", cats)
+    with ThreadPoolExecutor(2) as ex:
+        lists = list(ex.map(lambda c: cached(f"dragonball_jp_{c[0]}", lambda: cat_cards(c[0])), cl))
+    by_no = defaultdict(list)
+    for pid, c in cards.items():
+        by_no[c["no"]].append(pid)
+    packs["ja"], sets["ja"] = {}, []
+    en_cover = {x[0]: x[2] for x in sets["en"]}
+    for (cid, label), lst in zip(cl, lists):
+        label = html.unescape(label).strip()
+        m = re.search(r"\[([^\]]+)\]\s*$", label)
+        code = m.group(1) if m else cid
+        ids = []
+        for no, par, img, name in lst:
+            img = "https://www.dbs-cardgame.com/fw/" + img
+            name = html.unescape(name)
+            # 하나씩 짝짓기: 기본판 → 변형 없는 첫 카드, _pN → 변형 카드 중 N번째 (보통 패러렐 → 특별판 순, 그다음 등록 순)
+            en = sorted(by_no.get(no, []), key=lambda i: (cards[i]["v"] != "Alternate Art", int(i)))
+            pool = [i for i in en if bool(cards[i]["v"]) == bool(par)]
+            n = int(par[2:]) - 1 if par else 0
+            hit = pool[n] if n < len(pool) and "ja" not in cards[pool[n]]["n"] else None
+            if hit:
+                cards[hit]["n"]["ja"] = name + ((" (パラレル)" if n == 0 else f" (パラレル{n + 1})") if par else "")
+                cards[hit]["i"]["ja"] = img
+                ids.append(hit)
+            else:
+                key = f"ja_{no}{par}"
+                cards[key] = {"no": no, "r": "", "v": "パラレル" if par else "",
+                              "n": {"ja": name + (" (パラレル)" if par else "")}, "i": {"ja": img}}
+                ids.append(key)
+        if not ids:
+            continue
+        packs["ja"][code] = packs["ja"].get(code, []) + [i for i in ids if i not in packs["ja"].get(code, [])]
+        if code not in [x[0] for x in sets["ja"]]:
+            sets["ja"].append([code, re.sub(r"\s*\[[^\]]+\]\s*$", "", label), en_cover.get(code)])
+
+
 # ───────── 드래곤볼 (Dragon Ball Super Card Game Fusion World)
 def dragonball():
     """한국판·공식 카드 목록 수집 없이 tcgcsv 영문 카탈로그만 쓴다 (이름·이미지·번호·등급)."""
@@ -361,9 +413,11 @@ def dragonball():
     for c in cards.values():
         if c["i"].get("en") and not ok.get(c["i"]["en"], True):
             del c["i"]["en"]
+    dragonball_ja(G, cards, packs, sets)
     fill_covers(G, cards, packs, sets)
-    print("드래곤볼 영문 팩", len(sets["en"]), "카드", len(cards))
-    return {"name": "드래곤볼", "editions": ["en"], "price": {"type": "tcgcsv", "cat": 80},
+    print("드래곤볼 영문 팩", len(sets["en"]), "카드", len(cards), "| 일본 팩", len(sets["ja"]),
+          "일본 이름", sum(1 for c in cards.values() if "ja" in c["n"]))
+    return {"name": "드래곤볼", "editions": ["ja", "en"], "price": {"type": "tcgcsv", "cat": 80},
             "sets": sets, "packs": packs, "cards": cards}
 
 

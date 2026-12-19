@@ -127,7 +127,7 @@ def main():
         g = load(os.path.join(ASSETS, f"g_{gid}.json"), {}) or {}
         cards = g.get("cards", {})
         m = movers(s.get(cat, {}), rate, ndays)
-        for ed in ("ko", "en"):
+        for ed in g.get("editions", ["ko", "en"]):
             inside = {cid for ids in g.get("packs", {}).get(ed, {}).values() for cid in ids}
             rows = []
             for pid, mv in m.items():

@@ -93,7 +93,7 @@ GAMES = [
     ("원피스", ["op.json"], {ed: (lambda ed=ed: onepiece(ed)) for ed in ("ko", "ja", "en")}),
     ("디지몬", ["g_digimon.json"], {ed: (lambda ed=ed: game("g_digimon.json", ed)) for ed in ("ko", "en")}),
     ("리프트바운드", ["g_riftbound.json"], {ed: (lambda ed=ed: game("g_riftbound.json", ed)) for ed in ("ko", "en")}),
-    ("드래곤볼", ["g_dragonball.json"], {"en": lambda: game("g_dragonball.json", "en")}),
+    ("드래곤볼", ["g_dragonball.json"], {ed: (lambda ed=ed: game("g_dragonball.json", ed)) for ed in ("ja", "en")}),
 ]
 
 
