@@ -157,7 +157,7 @@ def vending(out):
 
 
 TCG = "https://tcgcsv.com/tcgplayer/3"
-GAMES = {"onepiece": 68, "digimon": 63, "riftbound": 89}  # tcgcsv 분류 번호 (앱 assets/g_*.json 의 price.cat)
+GAMES = {"onepiece": 68, "digimon": 63, "riftbound": 89, "dragonball": 80}  # tcgcsv 분류 번호 (앱 assets/g_*.json 의 price.cat)
 
 
 def tcg(path, base=TCG):

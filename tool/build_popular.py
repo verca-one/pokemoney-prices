@@ -40,7 +40,7 @@ def series(state):
     files = sorted(glob.glob(os.path.join(state, "arch", "*.json.gz")))[-31:]
     days = [json.load(gzip.open(f, "rt")) for f in files]
     out = {}
-    for cat in ("3", "63", "68", "85", "89"):
+    for cat in ("3", "63", "68", "85", "89", "80"):
         pids = {pid for d in days for pid in d.get(cat, {})}
         out[cat] = {pid: [d.get(cat, {}).get(pid) for d in days] for pid in pids}
     return out, len(days)
@@ -123,7 +123,7 @@ def main():
         lists[f"onepiece_{ed}"] = ranked(rows)
 
     # 디지몬·리프트바운드: 카드 ID = 상품번호. 언어판 팩에 든 카드만
-    for gid, cat in (("digimon", "63"), ("riftbound", "89")):
+    for gid, cat in (("digimon", "63"), ("riftbound", "89"), ("dragonball", "80")):
         g = load(os.path.join(ASSETS, f"g_{gid}.json"), {}) or {}
         cards = g.get("cards", {})
         m = movers(s.get(cat, {}), rate, ndays)

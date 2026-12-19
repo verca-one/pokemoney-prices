@@ -333,10 +333,44 @@ def fill_covers(G, cards, packs, sets):
                         break
 
 
+# ───────── 드래곤볼 (Dragon Ball Super Card Game Fusion World)
+def dragonball():
+    """한국판·공식 카드 목록 수집 없이 tcgcsv 영문 카탈로그만 쓴다 (이름·이미지·번호·등급)."""
+    G = "dragonball"
+    cards, packs, sets = {}, {"en": {}}, {"en": []}
+    for g, prods in tcg_all(80):
+        code = (g["abbreviation"] or str(g["groupId"])).split("/")[0]
+        ids = []
+        for p in prods:
+            e = ext(p)
+            num = (e.get("Number") or "").strip()
+            if not num:
+                continue
+            pid = str(p["productId"])
+            # TCGPlayer 가 같은 이름을 구분하려고 붙인 ' - FB12-044' 는 뺀다
+            name = re.sub(r"\s+-\s+" + re.escape(num) + r"\b", "", p["name"])
+            cards[pid] = {"no": num, "r": e.get("Rarity", ""), "g": g["groupId"], "v": variant(p["name"]),
+                          "n": {"en": name}, "i": {"en": big(p.get("imageUrl"))}}
+            ids.append(pid)
+        if not ids:
+            continue
+        packs["en"][code] = packs["en"].get(code, []) + ids
+        if code not in [x[0] for x in sets["en"]]:
+            sets["en"].append([code, g["name"], save_pack(G, "en", code, booster_image(prods))])
+    ok = alive([c["i"]["en"] for c in cards.values() if c["i"].get("en")])
+    for c in cards.values():
+        if c["i"].get("en") and not ok.get(c["i"]["en"], True):
+            del c["i"]["en"]
+    fill_covers(G, cards, packs, sets)
+    print("드래곤볼 영문 팩", len(sets["en"]), "카드", len(cards))
+    return {"name": "드래곤볼", "editions": ["en"], "price": {"type": "tcgcsv", "cat": 80},
+            "sets": sets, "packs": packs, "cards": cards}
+
+
 def main():
-    want = sys.argv[1:] or ["digimon", "riftbound"]
+    want = sys.argv[1:] or ["digimon", "riftbound", "dragonball"]
     for g in want:
-        d = {"digimon": digimon, "riftbound": riftbound}[g]()
+        d = {"digimon": digimon, "riftbound": riftbound, "dragonball": dragonball}[g]()
         path = os.path.join(ROOT, "assets", f"g_{g}.json")
         json.dump(d, io.open(path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         print("저장", path, os.path.getsize(path) // 1024, "KB")

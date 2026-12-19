@@ -16,7 +16,7 @@ import datetime, glob, gzip, io, json, os, shutil, sys, tempfile, time, urllib.r
 from collections import defaultdict
 
 H = {"User-Agent": "card-price-scanner-history/1.0"}
-CATS = ("3", "63", "68", "85", "89")  # 포켓몬 영문·디지몬·원피스·포켓몬 일본·리프트바운드
+CATS = ("3", "63", "68", "85", "89", "80")  # 포켓몬 영문·디지몬·원피스·포켓몬 일본·리프트바운드·드래곤볼
 FIRST = datetime.date(2024, 2, 8)  # tcgcsv 보관 시작일
 SHARDS = 256
 
@@ -72,7 +72,7 @@ def summarize(day, state):
 
 
 # 홈 지수(pokemon/history.json)의 열 → 그 지수와 같이 움직이는 tcgcsv 분류
-INDEX_CATS = {"en": "3", "ja": "85", "onepiece": "68", "digimon": "63", "riftbound": "89"}
+INDEX_CATS = {"en": "3", "ja": "85", "onepiece": "68", "digimon": "63", "riftbound": "89", "dragonball": "80"}
 
 
 def fill_index_gaps(site, arch, card_pids):

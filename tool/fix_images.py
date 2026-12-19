@@ -86,7 +86,7 @@ def ja_official(cid, name, cache):
 
 def main():
     alive = load(ALIVE, {})
-    files = {f: load(os.path.join(ASSETS, f), None) for f in ("ja.json", "en.json", "g_digimon.json", "g_riftbound.json")}
+    files = {f: load(os.path.join(ASSETS, f), None) for f in ("ja.json", "en.json", "g_digimon.json", "g_riftbound.json", "g_dragonball.json")}
     urls = []
     for f, d in files.items():
         if d is None:
@@ -124,7 +124,7 @@ def main():
     save(JA_OFFICIAL, official)
 
     # 디지몬·리프트바운드: 사진 없는 변형 카드는 번호가 같은 일반판 그림
-    for f in ("g_digimon.json", "g_riftbound.json"):
+    for f in ("g_digimon.json", "g_riftbound.json", "g_dragonball.json"):
         d = files[f]
         if not d:
             continue

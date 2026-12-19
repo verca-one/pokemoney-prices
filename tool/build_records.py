@@ -136,7 +136,7 @@ def main():
         put("onepiece", ed, src, packs_out(groups, list(sets)))
 
     # 디지몬·리프트바운드: 앱 데이터의 언어판 팩 목록 그대로
-    for gid, cat in (("digimon", "63"), ("riftbound", "89")):
+    for gid, cat in (("digimon", "63"), ("riftbound", "89"), ("dragonball", "80")):
         g = load(os.path.join(ASSETS, f"g_{gid}.json"), {}) or {}
         m = latest(s.get(cat, {}))
         cards = g.get("cards", {})
