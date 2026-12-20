@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T22:39:28.421604+00:00",
+ "updated": "2026-12-20T00:17:46.766058+00:00",
  "days": 31,
  "files": {
   "pokemon_en": {
@@ -44,6 +44,13 @@
    "o": 0,
    "r": 3062
   },
+  "digimon_ko": {
+   "packs": 58,
+   "cards": 11039,
+   "g": 0,
+   "o": 0,
+   "r": 11039
+  },
   "digimon_en": {
    "packs": 104,
    "cards": 9262,
@@ -51,12 +58,12 @@
    "o": 8447,
    "r": 0
   },
-  "digimon_ko": {
-   "packs": 58,
-   "cards": 11039,
+  "riftbound_ko": {
+   "packs": 3,
+   "cards": 669,
    "g": 0,
    "o": 0,
-   "r": 11039
+   "r": 669
   },
   "riftbound_en": {
    "packs": 11,
@@ -65,25 +72,18 @@
    "o": 616,
    "r": 0
   },
-  "riftbound_ko": {
-   "packs": 3,
-   "cards": 670,
+  "dragonball_ja": {
+   "packs": 28,
+   "cards": 2934,
    "g": 0,
    "o": 0,
-   "r": 670
+   "r": 2934
   },
   "dragonball_en": {
    "packs": 51,
    "cards": 4331,
    "g": 321,
    "o": 4010,
-   "r": 0
-  },
-  "dragonball_ko": {
-   "packs": 0,
-   "cards": 0,
-   "g": 0,
-   "o": 0,
    "r": 0
   }
  }

@@ -1,4 +1,4 @@
-{"game": "riftbound", "ed": "en", "cur": "USD", "rate": 1.0, "src": "TCGPlayer(최대 카드 거래소) 달러 시세 그대로", "updated": "2026-12-19T22:39:28.421604+00:00","packs":[
+{"game": "riftbound", "ed": "en", "cur": "USD", "rate": 1.0, "src": "TCGPlayer(최대 카드 거래소) 달러 시세 그대로", "updated": "2026-12-20T00:17:46.766058+00:00","packs":[
 {"id":"GRFT","n":"Gift of the Rift Bundle","cards":[
 {"id":"737992","n":"Order Rune (R06c)","no":"GRFT-R06c","i":"https://tcgplayer-cdn.tcgplayer.com/product/737992_400w.jpg","v":0.53,"usd":0.53,"t":"o","c":9},
 {"id":"737988","n":"Calm Rune (R02c)","no":"GRFT-R02c","i":"https://tcgplayer-cdn.tcgplayer.com/product/737988_400w.jpg","v":0.51,"usd":0.51,"t":"o","c":8},
@@ -974,7 +974,7 @@
 {"id":"666365","n":"Rengar","no":"SFD-025/221","i":"https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/e24eb3fb835c4762479da5608b018785ef22e02c-744x1039.png?accountingTag=RB","v":0.74,"usd":0.74,"t":"g","c":28},
 {"id":"666719","n":"Lucian (Alternate Art)","no":"SFD-028a/221","i":"https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/3982de5a4aee53471ca589179f5cf8617169fb52-744x1039.png?accountingTag=RB","v":0.74,"usd":0.74,"t":"g","c":24},
 {"id":"663436","n":"Long Sword","no":"SFD-022/221","i":"https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/48d798bf93afd1ef139dcafc6cd8705742b93169-744x1039.png?accountingTag=RB","v":0.73,"usd":0.73,"t":"g","c":29},
-{"id":"665016","n":"Jax (Alternate Art)","no":"SFD-119a/221","i":"https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/a5796125bdb0af8ceb60cd0c5c273c6417e0f7da-744x1039.png?accountingTag=RB","v":0.71,"usd":0.71,"t":"g","c":27},
+{"id":"665016","n":"Jax (Alternate Art)","no":"SFD-119a/221","i":"https://tcgplayer-cdn.tcgplayer.com/product/665016_400w.jpg","v":0.71,"usd":0.71,"t":"g","c":27},
 {"id":"665027","n":"Draven","no":"SFD-148/221","i":"https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/8247622cbe90eadada8d0660ea31d146b1207a87-744x1039.png?accountingTag=RB","v":0.67,"usd":0.67,"t":"g","c":25},
 {"id":"666446","n":"Ezreal (Alternate Art)","no":"SFD-082a/221","i":"https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/83da64e39d838d2fee68c319c03fbff0d4c7035f-744x1039.png?accountingTag=RB","v":0.65,"usd":0.65,"t":"g","c":19},
 {"id":"665032","n":"Rek'Sai (Alternate Art)","no":"SFD-170a/221","i":"https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/a268cef6d06080055575bed86aca6db9d75359ac-744x1039.png?accountingTag=RB","v":0.64,"usd":0.64,"t":"g","c":19},
