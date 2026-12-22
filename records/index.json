@@ -1,27 +1,27 @@
 {
- "updated": "2026-12-21T00:54:39.466431+00:00",
+ "updated": "2026-12-22T03:10:46.505813+00:00",
  "days": 31,
  "files": {
   "pokemon_en": {
    "packs": 122,
    "cards": 16445,
-   "g": 7247,
-   "o": 9198,
+   "g": 7254,
+   "o": 9191,
    "r": 0
   },
   "pokemon_ja": {
    "packs": 89,
-   "cards": 9670,
+   "cards": 9672,
    "g": 0,
    "o": 0,
-   "r": 9670
+   "r": 9672
   },
   "pokemon_ko": {
    "packs": 87,
-   "cards": 9369,
+   "cards": 9371,
    "g": 0,
    "o": 0,
-   "r": 9369
+   "r": 9371
   },
   "onepiece_en": {
    "packs": 63,
@@ -45,45 +45,45 @@
    "r": 3062
   },
   "digimon_ko": {
-   "packs": 58,
-   "cards": 11043,
+   "packs": 59,
+   "cards": 11224,
    "g": 0,
    "o": 0,
-   "r": 11043
+   "r": 11224
   },
   "digimon_en": {
    "packs": 104,
    "cards": 9263,
-   "g": 811,
-   "o": 8452,
+   "g": 833,
+   "o": 8430,
    "r": 0
   },
   "riftbound_ko": {
    "packs": 3,
-   "cards": 669,
+   "cards": 670,
    "g": 0,
    "o": 0,
-   "r": 669
+   "r": 670
   },
   "riftbound_en": {
    "packs": 11,
    "cards": 1753,
-   "g": 1146,
-   "o": 607,
+   "g": 1149,
+   "o": 604,
    "r": 0
   },
   "dragonball_ja": {
    "packs": 28,
-   "cards": 2968,
+   "cards": 2977,
    "g": 0,
    "o": 0,
-   "r": 2968
+   "r": 2977
   },
   "dragonball_en": {
    "packs": 51,
-   "cards": 4367,
-   "g": 319,
-   "o": 4048,
+   "cards": 4377,
+   "g": 303,
+   "o": 4074,
    "r": 0
   }
  }
